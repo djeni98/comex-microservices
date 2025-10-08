@@ -1,5 +1,7 @@
 package br.com.alura.comex.controller;
 
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +35,9 @@ public class AutenticacaoController {
     @Autowired
     private AutenticacaoService autenticacaoService;
 
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
+
     @PostMapping("/login")
     public ResponseEntity<?> efetuarLogin(@RequestBody @Valid LoginRequestDTO request) {
         var token = new UsernamePasswordAuthenticationToken(request.getEmail(), request.getSenha());
@@ -40,6 +45,12 @@ public class AutenticacaoController {
         var usuario = (Usuario) authentication.getPrincipal();
 
         var accessToken = tokenService.gerarToken(usuario);
+
+        String messageText = request.getEmail() + " autenticado com sucesso.";
+        Message message = new Message(messageText.getBytes());
+        rabbitTemplate.send("usuario.autenticado", message);
+        System.out.println(messageText);
+
         return new ResponseEntity<>(new TokenResponseDTO(accessToken), HttpStatus.OK);
     }
 
