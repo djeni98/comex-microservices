@@ -11,6 +11,7 @@ import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTCreationException;
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 
 import br.com.alura.comex.model.Usuario;
 
@@ -21,6 +22,8 @@ public class TokenService {
     private String secret;
 
     private static final String ISSUER = "API Comex";
+    private static final Integer TOKEN_TTL_HOURS = 2;
+    private static final ZoneOffset ZONE_OFFSET = ZoneOffset.of("-03:00");
 
     public String gerarToken(Usuario usuario) { 
         try {
@@ -37,13 +40,27 @@ public class TokenService {
     }
 
     public String getSubject(String tokenJWT) {
+        DecodedJWT jwt = getDecodedJWT(tokenJWT);
+        return jwt != null ? jwt.getSubject() : null;
+    }
+
+    public LocalDateTime getExpirationTime(String tokenJWT) {
+        DecodedJWT jwt = getDecodedJWT(tokenJWT);
+        if (jwt == null) {
+            return null;
+        }
+
+        Instant instant = jwt.getExpiresAtAsInstant();
+        return LocalDateTime.ofInstant(instant, ZONE_OFFSET);
+    }
+
+    private DecodedJWT getDecodedJWT(String tokenJWT) {
         try {
             var algoritmo = Algorithm.HMAC256(secret);
             return JWT.require(algoritmo)
                     .withIssuer(ISSUER)
                     .build()
-                    .verify(tokenJWT)
-                    .getSubject();
+                    .verify(tokenJWT);
         } catch (JWTVerificationException exception) {
             // throw new RuntimeException("Token JWT inválido ou expirado!");
             return null;
@@ -51,6 +68,6 @@ public class TokenService {
     }
 
     private Instant dataExpiracao() {
-        return LocalDateTime.now().plusHours(2).toInstant(ZoneOffset.of("-03:00"));
+        return LocalDateTime.now().plusHours(TOKEN_TTL_HOURS).toInstant(ZONE_OFFSET);
     }
 }

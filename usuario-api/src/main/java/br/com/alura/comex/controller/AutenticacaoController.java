@@ -46,7 +46,11 @@ public class AutenticacaoController {
 
         var accessToken = tokenService.gerarToken(usuario);
 
-        UsuarioAutenticadoMessageDTO messageDTO = new UsuarioAutenticadoMessageDTO(accessToken, usuario.getEmail());
+        UsuarioAutenticadoMessageDTO messageDTO = new UsuarioAutenticadoMessageDTO(
+            accessToken,
+            usuario.getEmail(),
+            tokenService.getExpirationTime(accessToken)
+        );
         rabbitTemplate.convertAndSend("usuario.autenticado", messageDTO);
         System.out.println(usuario.getEmail() + " autenticado com sucesso.");
 
